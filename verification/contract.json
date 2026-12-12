@@ -1,0 +1,8 @@
+{
+  "scope": "授权码表单编码、交换并核验 Bearer 令牌及有效期。只用模拟凭据，未支持 PKCE 和撤销。调用方管理已连通的套接字及超时。仅本地 HTTP/1.1 模拟，要求 Content-Length，正文上限 1 MiB。无 TLS 或真实服务验证。",
+  "domain": "有效期 0 至 15 秒和已过去 0 至 15 秒，检查拒绝时不输出令牌。",
+  "mutant": [
+    "    if !a || !b || !c || !safe_field(token) || typ != \"Bearer\" || elapsed < 0 || elapsed >= ttl { return false; }",
+    "    if !a || !b || !c || !safe_field(token) || typ != \"Bearer\" || elapsed < 0 || elapsed > ttl { return false; }"
+  ]
+}
