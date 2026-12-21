@@ -6,7 +6,7 @@ import json;
 
 struct Header { name: u8[..63] = "", value: u8[..511] = "" }
 struct Headers { items: Header[32] = [Header { .. }; 32], n: i64 = 0 }
-fn lower(c: u8) -> u8 { return if c >= 'A' && c <= 'Z' { c + 32 } else { c }; }
+inline fn lower(c: u8) -> u8 { return if c >= 'A' && c <= 'Z' { c + 32 } else { c }; }
 fn lookup(h: Headers&, name: const u8[:]) -> i64 {
     for i in h.n { if h.items[i].name.len != name.len { continue; }
         var match_name = true; for j in name.len { if lower(name[j]) != lower(h.items[i].name[j]) { match_name = false; } }
@@ -41,7 +41,7 @@ fn parse_message(s: const u8[:], limit: i64, m: Message&) -> bool {
     next.offset = h + 4; next.end = next.offset + size; m = next; return true;
 }
 
-fn safe_field(s: const u8[:]) -> bool {
+inline fn safe_field(s: const u8[:]) -> bool {
     if s.len == 0 { return false; } for c in s { if c < 33 || c >= 127 { return false; } } return true;
 }
 fn request(sock: i64, method: const u8[:], host: const u8[:], path: const u8[:], headers: const u8[:], data: const u8[:], status: i64, out: u8[>..]&) -> bool {
@@ -63,13 +63,13 @@ fn form(text: const u8[:], out: u8[>..]&) {
         if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || contains("-._~", c) { out.push(c); }
         else { out.push(37); out.push(hex[c / 16]); out.push(hex[c % 16]); } }
 }
-fn accept_token(s: const u8[:], elapsed: i64, out: u8[>..]&) -> bool {
+inline fn accept_token(s: const u8[:], elapsed: i64, out: u8[>..]&) -> bool {
     var d: json::Node[>..] = []; var raw: u8[>..] = []; let root, err = json::parse(s, d, raw);
     let token, a = json::as_string(json::member(root, "access_token")); let typ, b = json::as_string(json::member(root, "token_type")); let ttl, c = json::as_i64(json::member(root, "expires_in"));
     if !a || !b || !c || !safe_field(token) || typ != "Bearer" || elapsed < 0 || elapsed >= ttl { return false; }
     out.append(token); return true;
 }
-fn exchange_code(sock: i64, host: const u8[:], code: const u8[:], client: const u8[:], out: u8[>..]&) -> bool {
+inline fn exchange_code(sock: i64, host: const u8[:], code: const u8[:], client: const u8[:], out: u8[>..]&) -> bool {
     if code.len == 0 || client.len == 0 { return false; }
     var data = str("grant_type=authorization_code&code="); form(code, data); data.append("&client_id="); form(client, data);
     var b: u8[>..] = []; return request(sock, "POST", host, "/token", "Content-Type: application/x-www-form-urlencoded\r\n", data, 200, b) && accept_token(b, 0, out);
